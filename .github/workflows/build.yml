@@ -2,9 +2,6 @@ name: Build PR SOCIAL BOT APK
 
 on:
   push:
-    paths:
-      - 'PR-SOCIAL-BOT-avec-icone.zip'
-      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 jobs:
@@ -15,13 +12,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project
+      - name: Find and extract ZIP
         run: |
-          unzip -q PR-SOCIAL-BOT-avec-icone.zip -d extracted
-          cp -a extracted/PR-SOCIAL-BOT/app .
-          cp extracted/PR-SOCIAL-BOT/build.gradle.kts .
-          cp extracted/PR-SOCIAL-BOT/settings.gradle.kts .
-          cp extracted/PR-SOCIAL-BOT/gradle.properties .
+          ZIP_FILE=$(find . -type f -iname "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP file not found!"
+            find . -maxdepth 3 -type f
+            exit 1
+          fi
+          echo "Found: $ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d extracted
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -31,14 +31,13 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
       - name: Build APK
+        working-directory: extracted/PR-SOCIAL-BOT
         run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PR-SOCIAL-BOT-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: extracted/PR-SOCIAL-BOT/app/build/outputs/apk/debug/app-debug.apk
